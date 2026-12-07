@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: dayschedule
+    runtime: node
+    plan: free
+    buildCommand: npm install --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGO_URI
+        sync: false
+      - key: DISABLE_REGISTRATION
+        value: "false"

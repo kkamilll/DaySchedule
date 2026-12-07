@@ -1,0 +1,17 @@
+{
+  "name": "dayschedule",
+  "version": "1.0.0",
+  "description": "Minimalist daily planner, shared calendars, important dates, routines & streak tracker",
+  "author": "Kamil",
+  "license": "MIT",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "dependencies": {
+    "mongodb": "^7.9.1"
+  }
+}

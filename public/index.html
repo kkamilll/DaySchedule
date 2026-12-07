@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f6f8fb">
+  <title>DaySchedule — Planner, Habits &amp; Summaries</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css?v=18">
+</head>
+<body>
+  <!-- AUTH GATE (Login / Register) -->
+  <div class="auth-gate" id="authGate" hidden>
+    <div class="auth-card">
+      <div class="auth-head">
+        <span class="brand-mark">✦</span>
+        <div>
+          <h1>DaySchedule</h1>
+          <p>Private, family &amp; team calendars</p>
+        </div>
+      </div>
+
+      <div class="auth-invite-note" id="authInviteNote" hidden>
+        Sign in or create an account to join the invited calendar.
+      </div>
+
+      <div class="modal-tabs" id="authTabs">
+        <button type="button" class="mtab active" data-auth-tab="login">Sign in</button>
+        <button type="button" class="mtab" data-auth-tab="register">Create account</button>
+      </div>
+
+      <form id="loginForm">
+        <input class="input" type="email" id="loginEmail" placeholder="Email address" required autocomplete="email">
+        <input class="input" type="password" id="loginPassword" placeholder="Password" required autocomplete="current-password">
+        <div class="auth-error" id="loginError" hidden></div>
+        <button type="submit" class="btn-primary" style="width:100%">Sign in</button>
+      </form>
+
+      <form id="registerForm" hidden>
+        <input class="input" type="text" id="regName" placeholder="Your name (e.g. Alex, Emma)" required maxlength="50" autocomplete="name">
+        <input class="input" type="email" id="regEmail" placeholder="Email address" required autocomplete="email">
+        <input class="input" type="password" id="regPassword" placeholder="Password (min. 8 characters)" required minlength="8" autocomplete="new-password">
+        <div class="auth-error" id="registerError" hidden></div>
+        <button type="submit" class="btn-primary" style="width:100%">Create free account</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="app-shell" id="appShell" hidden>
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand-row">
+          <div class="brand">
+            <span class="brand-mark">✦</span>
+            <span class="brand-name">DaySchedule</span>
+          </div>
+          <div class="brand-actions">
+            <button class="icon-btn" id="searchBtn" aria-label="Search" title="Quick search (Ctrl+K)">⌕</button>
+            <button class="icon-btn" id="themeBtn" aria-label="Toggle theme" title="Switch light / dark theme">☾</button>
+          </div>
+        </div>
+
+        <div class="space-card">
+          <div class="space-pill">
+            <span class="space-dot" id="spaceDot"></span>
+            <select id="spaceSelect" aria-label="Calendar"></select>
+            <span class="live-dot" id="liveDot" title="Live sync"></span>
+          </div>
+          <div class="space-actions">
+            <button type="button" class="space-action-btn" id="spaceModalBtn" title="Create another calendar or join with a code">+ Add</button>
+            <button type="button" class="space-action-btn" id="shareBtn" title="Edit current calendar, share, or change password">Settings</button>
+          </div>
+        </div>
+      </div>
+
+      <nav class="side-nav" role="tablist" aria-label="Main navigation">
+        <button class="tab active" data-section="calendar" role="tab">
+          <svg class="nav-ico" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="14" height="13" rx="2.5"/><path d="M3 8h14M7 2.5v3M13 2.5v3" stroke-linecap="round"/></svg>
+          <span>Calendar</span>
+        </button>
+        <button class="tab" data-section="dates" role="tab">
+          <svg class="nav-ico" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 16.5s-6-3.8-6-8.2A3.3 3.3 0 0 1 10 6a3.3 3.3 0 0 1 6 2.3c0 4.4-6 8.2-6 8.2Z" stroke-linejoin="round"/></svg>
+          <span>Important Dates</span>
+          <span class="tab-badge" id="datesTabCount" hidden>0</span>
+        </button>
+        <button class="tab" data-section="habits" role="tab">
+          <svg class="nav-ico" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 2.5c3.5 3 5 5.6 5 8.2a5 5 0 0 1-10 0c0-2.6 1.5-5.2 5-8.2Z" stroke-linejoin="round"/></svg>
+          <span>Habits</span>
+          <span class="tab-badge" id="habitsTabCount" hidden>0</span>
+        </button>
+        <button class="tab" data-section="summary" role="tab">
+          <svg class="nav-ico" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 16V9m4 7V5m4 11v-5m4 5V7" stroke-linecap="round"/></svg>
+          <span>Summary</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <span class="user-chip" id="currentUserName"></span>
+        <button type="button" class="logout-btn" id="logoutBtn" title="Sign out">Sign out</button>
+      </div>
+    </aside>
+
+    <!-- MAIN WORKSPACE -->
+    <div class="workspace">
+      <!-- CONTEXTUAL PAGE HEADER -->
+      <header class="page-header">
+        <div class="page-header-left">
+          <h1 class="page-title" id="pageTitle">Today</h1>
+          <p class="page-subtitle" id="pageSubtitle"></p>
+        </div>
+
+        <div class="page-header-right">
+          <div class="cal-mode-switch" id="calModeSwitch" role="tablist" aria-label="Calendar view">
+            <button type="button" class="mode-btn active" data-cal-mode="today">Today</button>
+            <button type="button" class="mode-btn" data-cal-mode="week">Week</button>
+            <button type="button" class="mode-btn" data-cal-mode="month">Month</button>
+          </div>
+          <div class="period-bar" id="calSubbar" hidden>
+            <span class="period-title" id="periodTitle"></span>
+            <div class="nav-group" id="navGroup">
+              <button class="icon-btn" id="prevBtn" aria-label="Previous">‹</button>
+              <button class="text-btn" id="todayBtn">Today</button>
+              <button class="icon-btn" id="nextBtn" aria-label="Next">›</button>
+            </div>
+          </div>
+          <button type="button" class="btn-primary" id="addBtn">+ Task</button>
+        </div>
+      </header>
+
+      <!-- MEMBER FILTER BAR (shown for couple/family/team calendars with members) -->
+      <div class="member-filter-bar" id="memberFilterBar" hidden></div>
+
+      <main class="main">
+        <!-- 1. TODAY DASHBOARD VIEW -->
+        <section class="view active" id="view-today">
+          <div class="today-container">
+            <div class="demo-banner" id="demoBanner" hidden></div>
+            <div class="today-overview-bar" id="todayStats"></div>
+
+            <div class="today-grid">
+              <div class="today-main-col">
+                <div class="dash-card">
+                  <div class="dash-card-head">
+                    <div>
+                      <h3>Today's Plan</h3>
+                      <p class="card-sub">Tasks scheduled for today</p>
+                    </div>
+                  </div>
+                  <div id="todayDatesList" class="today-dates-pills"></div>
+                  <div id="todayItemsList" class="today-items-list"></div>
+                  <form class="quick-add-form" id="todayQuickAdd">
+                    <input class="input" placeholder="+ Quick add task (e.g. 18:00 Gym)" maxlength="200" autocomplete="off">
+                  </form>
+                </div>
+              </div>
+
+              <div class="today-side-col">
+                <div class="dash-card">
+                  <div class="dash-card-head">
+                    <div>
+                      <h3>Daily Routines</h3>
+                      <p class="card-sub">Check off daily habits (last 7 days)</p>
+                    </div>
+                    <button type="button" class="btn-secondary btn-sm" id="addRoutineBtn">+ Routine</button>
+                  </div>
+                  <div id="routinesList" class="routines-list"></div>
+                </div>
+
+                <div class="dash-card" id="todayUpcomingCard" hidden>
+                  <div class="dash-card-head">
+                    <div>
+                      <h3>Upcoming Dates</h3>
+                      <p class="card-sub">Next 14 days</p>
+                    </div>
+                    <button type="button" class="space-action-btn" id="goToAllDatesBtn">View all →</button>
+                  </div>
+                  <div id="todayUpcomingList" class="today-upcoming-list"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. WEEK VIEW -->
+        <section class="view" id="view-week">
+          <div class="mobile-day-strip" id="mobileDayStrip"></div>
+          <div class="week-grid" id="weekGrid"></div>
+        </section>
+
+        <!-- 3. MONTH VIEW -->
+        <section class="view" id="view-month">
+          <div class="month-layout">
+            <div class="month-card">
+              <div class="month-weekdays">
+                <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+              </div>
+              <div class="month-grid" id="monthGrid"></div>
+            </div>
+            <aside class="day-panel" id="dayPanel"></aside>
+          </div>
+        </section>
+
+        <!-- 4. DATES VIEW -->
+        <section class="view" id="view-dates">
+          <div class="dates-container">
+            <div class="dates-toolbar">
+              <div class="filter-group" id="dateFilters">
+                <button class="filter-btn active" data-cat="all">All</button>
+                <button class="filter-btn" data-cat="birthday">🎂 Birthdays</button>
+                <button class="filter-btn" data-cat="nameday">💐 Name Days</button>
+                <button class="filter-btn" data-cat="anniversary">❤️ Anniversaries</button>
+                <button class="filter-btn" data-cat="event">⭐ Other</button>
+              </div>
+            </div>
+            <div class="dates-list" id="datesList"></div>
+          </div>
+        </section>
+
+        <!-- 5. HABITS VIEW -->
+        <section class="view" id="view-habits">
+          <div class="habits-container">
+            <div class="section-block">
+              <div class="habits-nav" id="habitsNav"></div>
+
+              <div class="habits-empty" id="habitsEmpty" hidden>
+                <div class="empty-ico">🌿</div>
+                <h3>No challenges in this calendar yet</h3>
+                <p>Add your first streak counter to track clean days and unlock milestone badges.</p>
+                <button type="button" class="btn-primary submit-btn" id="addFirstHabitBtn">+ Add first challenge</button>
+              </div>
+
+              <div class="habits-board" id="habitsBoard" hidden>
+                <div class="habit-hero-card">
+                  <div class="habit-hero-glow"></div>
+                  <div class="habit-ring-wrap">
+                    <svg class="progress-ring-svg" viewBox="0 0 220 220">
+                      <circle class="ring-bg" cx="110" cy="110" r="96" />
+                      <circle id="ringProgress" class="ring-fill" cx="110" cy="110" r="96" />
+                    </svg>
+                    <div class="habit-ring-center">
+                      <div class="habit-title-wrap">
+                        <span id="habitIcon" class="habit-hero-icon">🍺</span>
+                        <h2 id="habitTitle" class="habit-hero-title">Alcohol-Free</h2>
+                      </div>
+                      <div class="habit-days-wrap">
+                        <span id="habitDays" class="habit-days-num">0</span>
+                        <span id="habitDaysLabel" class="habit-days-label">DAYS STREAK</span>
+                      </div>
+                      <div class="habit-time-pill">
+                        <span>⏱</span>
+                        <span id="habitTimeStr">00h 00m 00s</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="habit-meta">
+                    <span>Since: <strong id="habitStartDisplay">--.--.----</strong></span>
+                    <span class="habit-meta-sep">·</span>
+                    <span>Resets: <strong id="habitResetsCount">0</strong></span>
+                  </div>
+
+                  <div class="milestone-banner" id="milestoneBanner" hidden>
+                    <div class="milestone-banner-text">
+                      <strong>🎉 Milestone reached!</strong>
+                      <span>Congrats — you unlocked a new badge today.</span>
+                    </div>
+                    <button type="button" class="btn-primary submit-btn" id="milestoneCertBtn">🎓 Download Certificate PNG</button>
+                  </div>
+
+                  <div class="habit-actions">
+                    <button type="button" class="btn-secondary" id="editHabitBtn">Edit</button>
+                    <button type="button" class="btn-secondary" id="certHabitBtn">🎓 Certificate PNG</button>
+                    <button type="button" class="btn-danger" id="resetHabitBtn">Reset</button>
+                  </div>
+                </div>
+
+                <div class="achievements-card">
+                  <div class="achievements-head">
+                    <h3>🏆 Badges &amp; Milestones</h3>
+                    <span id="achievementsProgress" class="badge-count">0 / 14</span>
+                  </div>
+
+                  <div class="milestone-progress-box">
+                    <div class="milestone-progress-info">
+                      <span>Next badge: <strong id="nextBadgeLabel">...</strong></span>
+                      <span id="milestonePercent" class="milestone-percent">0%</span>
+                    </div>
+                    <div class="milestone-bar-bg">
+                      <div id="milestoneProgressBar" class="milestone-bar-fill" style="width: 0%;"></div>
+                    </div>
+                  </div>
+
+                  <div class="badges-grid" id="badgesContainer"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. SUMMARY VIEW (MONTHS & YEAR) -->
+        <section class="view" id="view-summary">
+          <div class="summary-container">
+            <div class="kpi-grid" id="summaryYearKpis"></div>
+
+            <div class="dash-card">
+              <div class="dash-card-head">
+                <div>
+                  <h3>Yearly Activity</h3>
+                  <p class="card-sub">Completed tasks and routines across each month (click a month for details)</p>
+                </div>
+                <div class="chart-legend">
+                  <span class="legend-item"><i class="legend-dot tasks"></i> Tasks</span>
+                  <span class="legend-item"><i class="legend-dot routines"></i> Routines</span>
+                </div>
+              </div>
+              <div class="year-chart" id="summaryYearChart"></div>
+            </div>
+
+            <div class="summary-split">
+              <div class="summary-months-wrap">
+                <h3 class="sub-heading">12-Month Overview</h3>
+                <div class="summary-months-grid" id="summaryMonthsGrid"></div>
+              </div>
+              <aside class="summary-detail-card" id="summaryMonthDetail"></aside>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- ITEM MODAL -->
+  <div class="modal-backdrop" id="itemModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="itemModalTitle">Task</h2>
+        <button class="icon-btn" data-close="itemModal" aria-label="Close">✕</button>
+      </div>
+      <form id="itemForm">
+        <input type="hidden" id="itemId">
+        <input class="input" id="itemTitle" placeholder="Task title" required maxlength="200" autocomplete="off">
+        <div class="row-2">
+          <input class="input" type="date" id="itemDate" required>
+          <input class="input" type="time" id="itemTime">
+        </div>
+        <select class="input" id="itemRepeat" aria-label="Repeat">
+          <option value="none">One-time</option>
+          <option value="daily">↻ Daily</option>
+          <option value="weekdays">↻ Weekdays (Mon–Fri)</option>
+          <option value="weekly">↻ Weekly</option>
+          <option value="monthly">↻ Monthly</option>
+        </select>
+        <select class="input" id="itemAssignee" aria-label="Assignee" hidden></select>
+        <input class="input" id="itemNotes" placeholder="Notes (optional)" maxlength="400" autocomplete="off">
+        <div class="color-picker" id="itemColorPicker">
+          <button type="button" class="color-dot active" data-color="default" aria-label="Default"></button>
+          <button type="button" class="color-dot" data-color="indigo" aria-label="Indigo"></button>
+          <button type="button" class="color-dot" data-color="rose" aria-label="Rose"></button>
+          <button type="button" class="color-dot" data-color="emerald" aria-label="Emerald"></button>
+          <button type="button" class="color-dot" data-color="amber" aria-label="Amber"></button>
+          <button type="button" class="color-dot" data-color="sky" aria-label="Sky"></button>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-danger" id="deleteItemBtn" hidden>Delete</button>
+          <button type="submit" class="btn-primary submit-btn">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ROUTINE MODAL -->
+  <div class="modal-backdrop" id="routineModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="routineModalTitle">Daily Routine</h2>
+        <button class="icon-btn" data-close="routineModal" aria-label="Close">✕</button>
+      </div>
+      <form id="routineForm">
+        <input type="hidden" id="routineId">
+        <input class="input" id="routineTitle" placeholder="e.g. Drink 2L Water, Workout, Read 20 min" required maxlength="80" autocomplete="off">
+        <div class="icon-picker-row">
+          <input class="input" id="routineIcon" value="💧" maxlength="8" placeholder="Emoji" style="width:76px;text-align:center;font-size:18px">
+          <div class="suggest-chips" id="routineSuggestChips"></div>
+        </div>
+        <div class="color-picker" id="routineColorPicker">
+          <button type="button" class="color-dot active" data-hex="#4f46e5" style="background:#4f46e5"></button>
+          <button type="button" class="color-dot" data-hex="#10b981" style="background:#10b981"></button>
+          <button type="button" class="color-dot" data-hex="#0ea5e9" style="background:#0ea5e9"></button>
+          <button type="button" class="color-dot" data-hex="#f59e0b" style="background:#f59e0b"></button>
+          <button type="button" class="color-dot" data-hex="#f43f5e" style="background:#f43f5e"></button>
+          <button type="button" class="color-dot" data-hex="#8b5cf6" style="background:#8b5cf6"></button>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-danger" id="deleteRoutineBtn" hidden>Delete</button>
+          <button type="submit" class="btn-primary submit-btn">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- DATE MODAL -->
+  <div class="modal-backdrop" id="dateModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="dateModalTitle">Important Date</h2>
+        <button class="icon-btn" data-close="dateModal" aria-label="Close">✕</button>
+      </div>
+      <form id="dateForm">
+        <input type="hidden" id="dateId">
+        <div class="cat-picker" id="dateCatPicker">
+          <button type="button" class="cat-btn active" data-cat="birthday">🎂 Birthday</button>
+          <button type="button" class="cat-btn" data-cat="nameday">💐 Name Day</button>
+          <button type="button" class="cat-btn" data-cat="anniversary">❤️ Anniversary</button>
+          <button type="button" class="cat-btn" data-cat="event">⭐ Other</button>
+        </div>
+        <input class="input" id="dateTitle" placeholder="Title" required maxlength="120" autocomplete="off">
+        <div class="row-3">
+          <input class="input" type="number" id="dateDay" min="1" max="31" placeholder="Day" required>
+          <select class="input" id="dateMonth" required>
+            <option value="1">January</option>
+            <option value="2">February</option>
+            <option value="3">March</option>
+            <option value="4">April</option>
+            <option value="5">May</option>
+            <option value="6">June</option>
+            <option value="7">July</option>
+            <option value="8">August</option>
+            <option value="9">September</option>
+            <option value="10">October</option>
+            <option value="11">November</option>
+            <option value="12">December</option>
+          </select>
+          <input class="input" type="number" id="dateYear" min="1900" max="2150" placeholder="Year">
+        </div>
+        <input class="input" id="dateNotes" placeholder="Notes (optional)" maxlength="400" autocomplete="off">
+        <label class="checkbox-row">
+          <input type="checkbox" id="dateRecurring" checked>
+          <span>Repeats yearly</span>
+        </label>
+        <div class="modal-actions">
+          <button type="button" class="btn-danger" id="deleteDateBtn" hidden>Delete</button>
+          <button type="submit" class="btn-primary submit-btn">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- HABIT MODAL -->
+  <div class="modal-backdrop" id="habitModal">
+    <div class="modal modal-wide">
+      <div class="modal-head">
+        <h2 id="habitModalTitle">Challenge</h2>
+        <button class="icon-btn" data-close="habitModal" aria-label="Close">✕</button>
+      </div>
+      <form id="habitForm">
+        <input type="hidden" id="habitId">
+
+        <div class="habit-preview-bar">
+          <span class="field-label">Preview:</span>
+          <span class="habit-preview-chip" id="habitPreviewChip">
+            <span id="habitPreviewIcon">🍺</span>
+            <span id="habitPreviewName">Alcohol-Free</span>
+          </span>
+        </div>
+
+        <input class="input" id="habitName" placeholder="Name (e.g. Alcohol-Free, Smoke-Free)" required maxlength="100" autocomplete="off">
+
+        <div class="icon-picker-row">
+          <button type="button" class="btn-secondary icon-picker-trigger" id="habitIconBtn" title="Choose emoji">
+            <span id="habitIconDisplay">🍺</span> <span>▾</span>
+          </button>
+          <input class="input" id="habitIconInput" value="🍺" maxlength="8" placeholder="Emoji">
+        </div>
+
+        <div class="suggest-chips" id="habitSuggestChips"></div>
+
+        <div class="icon-picker-popover" id="habitIconPopover" hidden>
+          <input class="input icon-search-input" id="habitIconSearch" placeholder="Search emoji (e.g. beer, run, sleep)..." autocomplete="off">
+          <div class="icon-tabs" id="habitIconTabs">
+            <button type="button" class="icon-tab active" data-cat="all">All</button>
+            <button type="button" class="icon-tab" data-cat="drinks">🍺</button>
+            <button type="button" class="icon-tab" data-cat="habits">🚬</button>
+            <button type="button" class="icon-tab" data-cat="food">🍔</button>
+            <button type="button" class="icon-tab" data-cat="sport">🏃</button>
+            <button type="button" class="icon-tab" data-cat="mindset">⚡</button>
+            <button type="button" class="icon-tab" data-cat="discreet">🔒</button>
+          </div>
+          <div class="icon-grid" id="habitIconGrid"></div>
+        </div>
+
+        <div class="color-picker" id="habitColorPicker">
+          <button type="button" class="color-dot active" data-hex="#10b981" style="background:#10b981" aria-label="Emerald"></button>
+          <button type="button" class="color-dot" data-hex="#06b6d4" style="background:#06b6d4" aria-label="Cyan"></button>
+          <button type="button" class="color-dot" data-hex="#4f46e5" style="background:#4f46e5" aria-label="Indigo"></button>
+          <button type="button" class="color-dot" data-hex="#8b5cf6" style="background:#8b5cf6" aria-label="Violet"></button>
+          <button type="button" class="color-dot" data-hex="#f59e0b" style="background:#f59e0b" aria-label="Amber"></button>
+          <button type="button" class="color-dot" data-hex="#f43f5e" style="background:#f43f5e" aria-label="Rose"></button>
+        </div>
+
+        <div class="presets-wrap">
+          <span class="field-label">Quick presets:</span>
+          <div class="presets-grid" id="habitPresetsGrid"></div>
+        </div>
+
+        <label class="field-group">
+          <span class="field-label">Start date &amp; time:</span>
+          <input class="input" type="datetime-local" id="habitStartDate" required>
+        </label>
+
+        <div class="modal-actions">
+          <button type="button" class="btn-danger" id="deleteHabitBtn" hidden>Delete</button>
+          <button type="submit" class="btn-primary submit-btn">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- NEW / JOIN CALENDAR MODAL -->
+  <div class="modal-backdrop" id="spaceModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>Add Another Calendar</h2>
+        <button class="icon-btn" data-close="spaceModal" aria-label="Close">✕</button>
+      </div>
+      <p class="modal-sub">Create a separate calendar (e.g. for couple, family, or work) or join someone else's with an invite code.</p>
+      <div class="modal-tabs" id="spaceModalTabs">
+        <button type="button" class="mtab active" data-st="create">Create new</button>
+        <button type="button" class="mtab" data-st="join">Join by code</button>
+      </div>
+
+      <form id="createSpaceForm">
+        <div class="space-type-grid" id="newSpaceTypePicker">
+          <button type="button" class="space-type-btn active" data-type="personal">🏠 Personal</button>
+          <button type="button" class="space-type-btn" data-type="couple">❤️ Couple</button>
+          <button type="button" class="space-type-btn" data-type="family">👨‍👩‍👧‍👦 Family</button>
+          <button type="button" class="space-type-btn" data-type="team">💼 Team</button>
+        </div>
+        <input class="input" id="newSpaceName" placeholder="Calendar name (e.g. My Plan, Family)" required maxlength="60" autocomplete="off">
+        <div class="field-group" id="newSpaceMembersWrap" hidden>
+          <span class="field-label">Names for task assignment (optional)</span>
+          <input class="input" id="newSpaceMembers" placeholder="e.g. Alex, Emma (comma-separated)" maxlength="300" autocomplete="off">
+        </div>
+        <div class="color-picker" id="newSpaceColors">
+          <button type="button" class="color-dot active" data-hex="#4f46e5" style="background:#4f46e5"></button>
+          <button type="button" class="color-dot" data-hex="#f43f5e" style="background:#f43f5e"></button>
+          <button type="button" class="color-dot" data-hex="#10b981" style="background:#10b981"></button>
+          <button type="button" class="color-dot" data-hex="#f59e0b" style="background:#f59e0b"></button>
+          <button type="button" class="color-dot" data-hex="#0ea5e9" style="background:#0ea5e9"></button>
+          <button type="button" class="color-dot" data-hex="#8b5cf6" style="background:#8b5cf6"></button>
+        </div>
+        <div class="modal-actions">
+          <button type="submit" class="btn-primary submit-btn">Create</button>
+        </div>
+      </form>
+
+      <form id="joinSpaceForm" hidden>
+        <input class="input code-input" id="joinCode" placeholder="Invite code (e.g. A7K9M2P4)" required maxlength="32" autocomplete="off">
+        <div class="modal-actions">
+          <button type="submit" class="btn-primary submit-btn">Join</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- SHARE / CALENDAR SETTINGS MODAL -->
+  <div class="modal-backdrop" id="shareModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>Settings</h2>
+        <button class="icon-btn" data-close="shareModal" aria-label="Close">✕</button>
+      </div>
+      <p class="modal-sub" id="shareModalSub"></p>
+
+      <form id="editSpaceForm">
+        <div class="space-type-grid" id="editSpaceTypePicker">
+          <button type="button" class="space-type-btn" data-type="personal">🏠 Personal</button>
+          <button type="button" class="space-type-btn" data-type="couple">❤️ Couple</button>
+          <button type="button" class="space-type-btn" data-type="family">👨‍👩‍👧‍👦 Family</button>
+          <button type="button" class="space-type-btn" data-type="team">💼 Team</button>
+        </div>
+        <input class="input" id="editSpaceName" placeholder="Calendar name" required maxlength="60" autocomplete="off">
+        <div class="field-group" id="editSpaceMembersWrap" hidden>
+          <span class="field-label">Names for task assignment (optional)</span>
+          <input class="input" id="editSpaceMembers" placeholder="e.g. Alex, Emma (comma-separated)" maxlength="300" autocomplete="off">
+        </div>
+        <div class="color-picker" id="editSpaceColors">
+          <button type="button" class="color-dot" data-hex="#4f46e5" style="background:#4f46e5"></button>
+          <button type="button" class="color-dot" data-hex="#f43f5e" style="background:#f43f5e"></button>
+          <button type="button" class="color-dot" data-hex="#10b981" style="background:#10b981"></button>
+          <button type="button" class="color-dot" data-hex="#f59e0b" style="background:#f59e0b"></button>
+          <button type="button" class="color-dot" data-hex="#0ea5e9" style="background:#0ea5e9"></button>
+          <button type="button" class="color-dot" data-hex="#8b5cf6" style="background:#8b5cf6"></button>
+        </div>
+        <div class="modal-actions">
+          <button type="submit" class="btn-primary submit-btn">Save changes</button>
+        </div>
+      </form>
+
+      <div class="modal-divider" id="editSpaceDivider"></div>
+
+      <details class="account-security" id="shareDetails">
+        <summary class="account-security-toggle">Sharing &amp; access</summary>
+        <div class="account-security-form">
+          <div id="shareCodeSection">
+            <div class="share-box">
+              <div class="field-label">Invite code for this calendar</div>
+              <div class="share-code" id="shareCodeValue"></div>
+              <div class="share-btns">
+                <button type="button" class="btn-secondary" id="copyCodeBtn">Copy code</button>
+                <button type="button" class="btn-primary submit-btn" id="copyLinkBtn">Copy link</button>
+              </div>
+              <button type="button" class="space-action-btn" id="rotateInviteBtn" title="Invalidates old links and generates a new code">
+                ↻ Generate new code (revoke old)
+              </button>
+            </div>
+          </div>
+
+          <div id="joinedUsersSection" class="joined-users-section">
+            <div class="field-label">Accounts with access</div>
+            <div class="joined-users-list" id="joinedUsersList"></div>
+          </div>
+        </div>
+      </details>
+
+      <div id="memberLeaveSection" hidden>
+        <button type="button" class="btn-danger" id="leaveSpaceBtn" style="width:100%;justify-content:center">
+          Leave this calendar
+        </button>
+      </div>
+
+      <div class="modal-divider"></div>
+
+      <details class="account-security" id="passwordChangeDetails">
+        <summary class="account-security-toggle">Change account password</summary>
+        <form id="changePasswordForm" class="account-security-form">
+          <input class="input" type="password" id="curPasswordInput" placeholder="Current password" required autocomplete="current-password">
+          <input class="input" type="password" id="newPasswordInput" placeholder="New password (min. 8 characters)" required minlength="8" autocomplete="new-password">
+          <div class="auth-error" id="passwordError" hidden></div>
+          <button type="submit" class="btn-secondary" style="width:100%">Update password</button>
+        </form>
+      </details>
+
+      <div class="modal-divider"></div>
+
+      <div id="demoDataSection" class="demo-settings-box" hidden>
+        <div class="field-label">Sample data</div>
+        <div class="demo-btn-row">
+          <button type="button" class="btn-secondary" id="seedDemoBtn">✨ Load sample data</button>
+          <button type="button" class="btn-danger" id="clearDemoBtn">Delete sample data</button>
+        </div>
+      </div>
+
+      <div class="modal-divider" id="demoDataDivider" hidden></div>
+
+      <div class="settings-footer-actions">
+        <div class="demo-btn-row">
+          <button type="button" class="btn-secondary" id="exportSpaceBtn">Export JSON</button>
+          <button type="button" class="btn-secondary" id="importSpaceBtn">Import JSON</button>
+          <input type="file" id="importFileInput" accept=".json,application/json" hidden>
+        </div>
+        <button type="button" class="btn-danger" id="deleteSpaceBtn" style="width:100%;justify-content:center" hidden>
+          Delete this calendar
+        </button>
+        <button type="button" class="btn-danger" id="modalLogoutBtn" style="width:100%;justify-content:center">
+          Sign out
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MOBILE BOTTOM NAVIGATION (4 clean tabs) -->
+  <nav class="mobile-bottom-nav" aria-label="Mobile navigation">
+    <button class="tab active" data-section="calendar" type="button">
+      <svg class="nav-ico" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="14" height="13" rx="2.5"/><path d="M3 8h14M7 2.5v3M13 2.5v3" stroke-linecap="round"/></svg>
+      <span>Calendar</span>
+    </button>
+    <button class="tab" data-section="dates" type="button">
+      <svg class="nav-ico" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 16.5s-6-3.8-6-8.2A3.3 3.3 0 0 1 10 6a3.3 3.3 0 0 1 6 2.3c0 4.4-6 8.2-6 8.2Z" stroke-linejoin="round"/></svg>
+      <span>Dates</span>
+    </button>
+    <button class="tab" data-section="habits" type="button">
+      <svg class="nav-ico" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 2.5c3.5 3 5 5.6 5 8.2a5 5 0 0 1-10 0c0-2.6 1.5-5.2 5-8.2Z" stroke-linejoin="round"/></svg>
+      <span>Habits</span>
+    </button>
+    <button class="tab" data-section="summary" type="button">
+      <svg class="nav-ico" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 16V9m4 7V5m4 11v-5m4 5V7" stroke-linecap="round"/></svg>
+      <span>Summary</span>
+    </button>
+  </nav>
+
+  <!-- QUICK SEARCH MODAL (Ctrl+K) -->
+  <div class="modal-backdrop" id="searchModal" role="dialog" aria-modal="true" aria-label="Quick search">
+    <div class="modal search-modal">
+      <div class="search-input-wrap">
+        <span class="search-ico">⌕</span>
+        <input class="search-input" id="searchInput" placeholder="Search tasks, dates, routines, streaks..." maxlength="100" autocomplete="off">
+        <kbd class="search-kbd">Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <!-- CUSTOM CONFIRM DIALOG -->
+  <div class="modal-backdrop confirm-backdrop" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal confirm-modal">
+      <div class="confirm-body">
+        <div class="confirm-icon" id="confirmIcon">⚠️</div>
+        <div class="confirm-text">
+          <h3 id="confirmTitle">Confirm action</h3>
+          <p id="confirmMessage"></p>
+        </div>
+      </div>
+      <div class="confirm-actions">
+        <button type="button" class="btn-secondary" id="confirmCancelBtn">Cancel</button>
+        <button type="button" class="btn-danger" id="confirmOkBtn">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    <span class="toast-dot" id="toastDot"></span>
+    <span id="toastText"></span>
+  </div>
+
+  <script src="/app.js?v=18"></script>
+</body>
+</html>
